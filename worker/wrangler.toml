@@ -1,0 +1,12 @@
+name = "snap-read"
+main = "snap-read.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Free-tier Gemini model. gemini-3.8-flash reads best; if you hit its small free daily limit,
+# switch to "gemini-3.5-flash-lite" (reported higher free limits). Check Google AI Studio for your real limits.
+GEMINI_MODEL = "gemini-3.8-flash"
+# Put your app's web address here once it is live (e.g. "https://papajo.github.io") so only your app can call the reader.
+ALLOWED_ORIGIN = "*"
+
+# The key is NOT here. Set it once with:   npx wrangler secret put GEMINI_API_KEY

@@ -1,0 +1,80 @@
+[
+ {
+  "file": "sample-1-diner.jpg",
+  "currency": "USD",
+  "items": [
+   {
+    "name": "Cheeseburger",
+    "cents": 1250
+   },
+   {
+    "name": "Caesar Salad",
+    "cents": 975
+   },
+   {
+    "name": "Fish Tacos",
+    "cents": 1395
+   },
+   {
+    "name": "Fries",
+    "cents": 495
+   },
+   {
+    "name": "Iced Tea",
+    "cents": 325
+   },
+   {
+    "name": "Lemonade",
+    "cents": 350
+   },
+   {
+    "name": "Apple Pie",
+    "cents": 650
+   }
+  ],
+  "tax": 381,
+  "tip": null,
+  "total": 5821
+ },
+ {
+  "file": "sample-2-cafe.jpg",
+  "currency": "EUR",
+  "items": [
+   {
+    "name": "2 x Espresso",
+    "cents": 520
+   },
+   {
+    "name": "Croissant",
+    "cents": 280
+   },
+   {
+    "name": "Tosta Mista",
+    "cents": 650
+   },
+   {
+    "name": "Pastel de Nata",
+    "cents": 190
+   },
+   {
+    "name": "Sumo Laranja",
+    "cents": 375
+   },
+   {
+    "name": "Agua 0.5L",
+    "cents": 150
+   },
+   {
+    "name": "Bolo Chocolate",
+    "cents": 425
+   },
+   {
+    "name": "Galao",
+    "cents": 210
+   }
+  ],
+  "tax": 364,
+  "tip": 280,
+  "total": 3444
+ }
+]

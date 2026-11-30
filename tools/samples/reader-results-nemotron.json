@@ -1,0 +1,46 @@
+[
+ {
+  "model": "google/gemma-4-31b-it:free",
+  "file": "sample-1-diner.jpg",
+  "error": "HTTP 503 {\"error\":{\"message\":\"Provider returned error\",\"code\":503,\"metadata\":{\"raw\":\"{\\n  \\\"error\\\": {\\n    \\\"code\\\": 503,\\n    \\\"message\\\": \\\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\\\",\\n    \\\"status\\\": \\\"UNAVAILABLE\\\"\\n  }\\n}\\n\",\"prov"
+ },
+ {
+  "model": "google/gemma-4-31b-it:free",
+  "file": "sample-2-cafe.jpg",
+  "error": "HTTP 503 {\"error\":{\"message\":\"Provider returned error\",\"code\":503,\"metadata\":{\"raw\":\"{\\n  \\\"error\\\": {\\n    \\\"code\\\": 503,\\n    \\\"message\\\": \\\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\\\",\\n    \\\"status\\\": \\\"UNAVAILABLE\\\"\\n  }\\n}\\n\",\"prov"
+ },
+ {
+  "items_expected": 7,
+  "items_returned": 7,
+  "names_matched": 7,
+  "prices_exact": 7,
+  "extra_lines": [],
+  "tax_ok": true,
+  "tip_ok": true,
+  "total_ok": true,
+  "currency": "USD",
+  "warnings": [],
+  "model": "nvidia/nemotron-3.5-super-vl:free",
+  "file": "sample-1-diner.jpg",
+  "seconds": 11.9,
+  "app_check_ok": true,
+  "raw": "{\"restaurant\": \"SAMPLE DINER\", \"currency\": \"USD\", \"items\": [{\"name\": \"Cheeseburger\", \"price\": \"12.50\", \"confidence\": \"high\"}, {\"name\": \"Ceasar Salad\", \"price\": \"9.75\", \"confidence\": \"high\"}, {\"name\": \"Fish Tacos\", \"price\": \"13.95\", \"confidence\": \"high\"}, {\"name\": \"Fries\", \"price\": \"4.95\", \"confidence\": \"high\"}, {\"name\": \"Iced Tea\", \"price\": \"3.25\", \"confidence\": \"high\"}, {\"name\": \"Lemonade\", \"price\": \"3.50\", \"confidence\": \"high\"}, {\"name\": \"Apple Pie\", \"price\": \"6.50\", \"confidence\": \"high\"}], \"tax\": \"3.81\", \"tip\": null, \"total\": \"58.21\"}"
+ },
+ {
+  "items_expected": 8,
+  "items_returned": 8,
+  "names_matched": 8,
+  "prices_exact": 8,
+  "extra_lines": [],
+  "tax_ok": true,
+  "tip_ok": true,
+  "total_ok": true,
+  "currency": "EUR",
+  "warnings": [],
+  "model": "nvidia/nemotron-3.5-super-vl:free",
+  "file": "sample-2-cafe.jpg",
+  "seconds": 9.5,
+  "app_check_ok": true,
+  "raw": "{\"restaurant\": \"CAFE EXEMPLO\", \"currency\": \"EUR\", \"items\": [{\"name\": \"2 x Espresso\", \"price\": \"5.20\", \"confidence\": \"high\"}, {\"name\": \"Croissant\", \"price\": \"2.80\", \"confidence\": \"high\"}, {\"name\": \"Tosta Mista\", \"price\": \"6.50\", \"confidence\": \"high\"}, {\"name\": \"Pastel de Nata\", \"price\": \"1.90\", \"confidence\": \"high\"}, {\"name\": \"Sumo Laranja\", \"price\": \"3.75\", \"confidence\": \"high\"}, {\"name\": \"Agua 0.5L\", \"price\": \"1.50\", \"confidence\": \"high\"}, {\"name\": \"Bolo Chocolate\", \"price\": \"4.25\", \"confidence\": \"high\"}, {\"name\": \"Galao\", \"price\": \"2.10\", \"confidence\": \"high\"}], \"tax\": \"3.64\", \"tip\": \"2.80\", \"total\": \"34.44\"}"
+ }
+]

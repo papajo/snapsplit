@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b54c3d">
+<title>SnapSplit — split the bill fairly</title>
+<meta name="description" content="Photograph the bill, tap what you had, and everyone pays their fair share of tax and tip. No account.">
+<style>
+  :root { --terra:#b54c3d; --copper:#c47c3b; --cream:#fbf3e6; --card:#fffaf2; --ink:#2a1d17; --muted:#7a6558; --line:#e8d8c3; --ok:#5f7d32; --warn:#a9541c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--cream); color: var(--ink); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  header { position: sticky; top: 0; z-index: 10; background: var(--terra); color: #fff; display: flex; align-items: center; gap: 8px; padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top)); }
+  header h1 { font-size: 19px; margin: 0; flex: 1; letter-spacing: .2px; }
+  header button { background: rgba(255,255,255,.16); color: #fff; border: 0; border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 14px; }
+  main { max-width: 560px; margin: 0 auto; padding: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 0 0 12px; }
+  .card h2 { font-size: 17px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+  .step { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--copper); color: #fff; font-size: 13px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .wrap { flex-wrap: wrap; }
+  button, .btn { font: inherit; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 10px 12px; cursor: pointer; }
+  button.primary, .btn.primary { background: var(--terra); border-color: var(--terra); color: #fff; font-weight: 600; }
+  button.copper { background: var(--copper); border-color: var(--copper); color: #fff; font-weight: 600; }
+  button.ghost { background: transparent; }
+  button:disabled { opacity: .5; }
+  button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .big { flex: 1; padding: 14px 10px; font-size: 16px; }
+  input, select { font: inherit; font-size: 16px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); min-width: 0; }
+  input:focus, select:focus, button:focus-visible { outline: 2px solid var(--copper); outline-offset: 1px; }
+  .item { display: grid; grid-template-columns: 1fr 92px 36px; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .item.check input { border-color: var(--warn); background: #fff4e8; }
+  .item .del { padding: 8px 0; color: var(--muted); }
+  .price { text-align: right; }
+  .note { font-size: 13px; color: var(--warn); margin: 2px 0 6px; }
+  .status { margin-top: 8px; font-size: 14px; }
+  .status.err { color: var(--warn); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .chip { border-radius: 999px; padding: 7px 12px; border: 1px solid var(--line); background: #fff; display: inline-flex; gap: 6px; align-items: center; font-size: 15px; }
+  .chip .x { border: 0; background: transparent; padding: 0 2px; color: var(--muted); font-size: 16px; }
+  .chip.active { background: var(--copper); border-color: var(--copper); color: #fff; }
+  .chip.active .x { color: #fff; }
+  .claim { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; margin-bottom: 6px; padding: 11px 12px; }
+  .claim.mine { border-color: var(--copper); background: #fbe9d6; }
+  .claim .who { font-size: 12px; color: var(--muted); }
+  .tag { display: inline-block; font-size: 11px; border-radius: 6px; padding: 1px 6px; background: var(--line); margin-left: 3px; color: var(--ink); }
+  .totals { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 14px; }
+  .totals span { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+  .tips button { flex: 1; padding: 10px 4px; }
+  .person { border-top: 1px solid var(--line); padding: 10px 0; }
+  .person:first-of-type { border-top: 0; }
+  .person .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .person .name { font-weight: 700; font-size: 17px; }
+  .person .amt { font-weight: 800; font-size: 20px; color: var(--terra); }
+  .person .lines { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .paid { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+  .paid input { width: 22px; height: 22px; accent-color: var(--ok); }
+  .person.isPaid .amt { color: var(--ok); text-decoration: line-through; }
+  .sum { margin-top: 8px; padding-top: 8px; border-top: 2px solid var(--ink); display: flex; justify-content: space-between; font-weight: 700; }
+  .ok { color: var(--ok); } .bad { color: var(--warn); }
+  .errors { background: #fff1e6; border: 1px solid #efc9a8; color: var(--warn); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .hidden { display: none !important; }
+  .hist { width: 100%; text-align: left; display: flex; justify-content: space-between; margin-bottom: 6px; }
+  footer { text-align: center; font-size: 12px; color: var(--muted); padding: 10px 12px 24px; }
+  .sheet { position: fixed; inset: 0; background: rgba(42,29,23,.5); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
+  .sheet .card { width: 100%; max-width: 560px; border-radius: 16px 16px 0 0; margin: 0; max-height: 85vh; overflow: auto; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .linkbox { width: 100%; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SnapSplit</h1>
+  <button id="btnHistory" type="button">History</button>
+  <button id="btnSettings" type="button">Settings</button>
+</header>
+
+<main id="app">
+  <!-- read-only shared view -->
+  <section id="shared" class="card hidden"></section>
+
+  <div id="editor">
+    <section class="card">
+      <h2><span class="step">1</span> The bill</h2>
+      <div class="row">
+        <button class="primary big" id="btnSnap" type="button">Snap the bill</button>
+        <button class="big" id="btnPick" type="button">Pick a photo</button>
+      </div>
+      <input id="fileSnap" type="file" accept="image/*" capture="environment" class="hidden">
+      <input id="filePick" type="file" accept="image/jpeg,image/png,image/*" class="hidden">
+      <div id="readerStatus" class="status muted">An AI (artificial intelligence) reader turns the photo into a list. You can also type the items yourself.</div>
+      <div class="row" style="margin-top:10px">
+        <input id="restaurant" placeholder="Restaurant (optional)" style="flex:1">
+        <select id="currency" aria-label="Currency">
+          <option>USD</option><option>EUR</option><option>GBP</option><option>INR</option><option>CAD</option><option>AUD</option><option>NGN</option><option>JPY</option><option>MXN</option><option>BRL</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="step">2</span> Items</h2>
+      <div id="readWarnings"></div>
+      <div id="items"></div>
+      <button id="btnAddItem" type="button">+ Add item</button>
+      <div class="row" style="margin-top:10px">
+        <label for="tax" style="flex:1">Tax on the bill</label>
+        <input id="tax" class="price" inputmode="decimal" placeholder="0.00" style="width:110px">
+      </div>
+      <div class="row" style="margin-top:6px">
+        <label for="printedTotal" style="flex:1">Total printed on the bill <span class="muted">(optional, for a check)</span></label>
+        <input id="printedTotal" class="price" inputmode="decimal" placeholder="0.00" style="width:110px">
+      </div>
+      <div id="foodLine" class="muted" style="margin-top:6px"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="step">3</span> Who's at the table</h2>
+      <div class="row">
+        <input id="personName" placeholder="First name" maxlength="20" style="flex:1" autocomplete="off">
+        <button id="btnAddPerson" class="copper" type="button">Add</button>
+      </div>
+      <div id="people" class="chips"></div>
+      <div class="muted">2 to 8 people. Only first names, kept on this phone.</div>
+    </section>
+
+    <section class="card">
+      <h2><span class="step">4</span> Tap what you had</h2>
+      <div class="muted" id="claimHint">Pick a person, then tap their dishes. Shared dish? Tap it for each person who shared it.</div>
+      <div id="claimPeople" class="chips"></div>
+      <div id="claimItems"></div>
+      <div id="runningTotals" class="totals"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="step">5</span> Tip</h2>
+      <div class="row tips" id="tips">
+        <button data-tip="15" type="button">15%</button>
+        <button data-tip="18" type="button">18%</button>
+        <button data-tip="20" type="button">20%</button>
+        <button data-tip="custom" type="button">Other %</button>
+      </div>
+      <div class="row tips" style="margin-top:6px">
+        <button data-tip="bill" type="button">Tip is on the bill</button>
+        <button data-tip="none" type="button">No tip</button>
+      </div>
+      <div class="row hidden" id="tipCustomRow" style="margin-top:8px">
+        <label for="tipCustom" style="flex:1">Tip percent</label>
+        <input id="tipCustom" class="price" inputmode="decimal" placeholder="12.5" style="width:90px">
+      </div>
+      <div class="row hidden" id="tipBillRow" style="margin-top:8px">
+        <label for="tipBill" style="flex:1">Tip or service charge on the bill</label>
+        <input id="tipBill" class="price" inputmode="decimal" placeholder="0.00" style="width:110px">
+      </div>
+      <div class="muted" style="margin-top:6px">Tip % is worked out on the food, before tax. Tax and tip are shared by what each person ordered.</div>
+    </section>
+
+    <button class="primary big" id="btnResults" type="button" style="width:100%;margin-bottom:12px">See who owes what</button>
+
+    <section id="results" class="card hidden"></section>
+  </div>
+</main>
+
+<footer>
+  Nothing leaves your phone except the bill photo, and only when you use the reader. No account. Bills are saved on this phone only.
+  <br><a href="#" id="lnkPrivacy" style="color:var(--muted)">Privacy</a>
+</footer>
+
+<div id="sheet" class="sheet hidden"><div class="card" id="sheetBody"></div></div>
+
+<script src="split.js"></script>
+<script src="reader.js"></script>
+<script>
+"use strict";
+(function () {
+  const M = window.SnapSplitMath, R = window.SnapSplitReader;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const LS = { hist: "snapsplit.history.v1", reader: "snapsplit.readerUrl", device: "snapsplit.deviceId" };
+
+  function store(k, v) { try { localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); } catch (e) {} }
+  function load(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
+  function deviceId() {
+    let id = load(LS.device, "");
+    if (!/^[A-Za-z0-9-]{8,64}$/.test(id)) {
+      id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2));
+      id = id.replace(/[^A-Za-z0-9-]/g, "");
+      store(LS.device, id);
+    }
+    return id;
+  }
+
+  // ---------- state ----------
+  function blank() {
+    return { id: "b" + Date.now(), date: new Date().toISOString().slice(0, 10), restaurant: "", currency: "USD",
+      items: [], taxCents: 0, printedTotalCents: null, people: [], active: 0,
+      tip: { mode: "percent", percent: 18 }, paid: [], readWarnings: [] };
+  }
+  let S = blank();
+  const money = c => M.formatMoney(c, S.currency);
+
+  // ---------- render ----------
+  function renderItems() {
+    const box = $("items");
+    if (S.items.length === 0) {
+      box.innerHTML = '<div class="muted" style="margin-bottom:8px">No items yet. Snap the bill or add them by hand.</div>';
+    } else {
+      box.innerHTML = S.items.map((it, i) =>
+        '<div class="item' + (it.needsCheck ? " check" : "") + '">' +
+        '<input data-i="' + i + '" data-f="name" value="' + esc(it.name) + '" placeholder="Item" aria-label="Item name">' +
+        '<input data-i="' + i + '" data-f="price" class="price" inputmode="decimal" value="' + (it.cents == null ? "" : (it.cents / 100).toFixed(2)) + '" placeholder="price" aria-label="Price">' +
+        '<button class="del ghost" data-del="' + i + '" type="button" aria-label="Delete item">✕</button></div>' +
+        (it.needsCheck ? '<div class="note">Check this line against the bill' + (it.cents == null ? " — no price was read." : ".") + "</div>" : "")
+      ).join("");
+    }
+    $("readWarnings").innerHTML = S.readWarnings.length ? '<div class="errors" style="margin-bottom:8px">' + S.readWarnings.map(esc).join("<br>") + "</div>" : "";
+    const food = S.items.reduce((a, it) => a + (it.cents || 0), 0);
+    $("foodLine").textContent = S.items.length ? "Food: " + money(food) + " · " + S.items.length + " item" + (S.items.length === 1 ? "" : "s") : "";
+  }
+  function renderPeople() {
+    $("people").innerHTML = S.people.map((p, i) => '<span class="chip">' + esc(p) + ' <button class="x" data-rmp="' + i + '" type="button" aria-label="Remove ' + esc(p) + '">✕</button></span>').join("");
+    $("btnAddPerson").disabled = S.people.length >= 8;
+  }
+  function renderClaims() {
+    if (S.active >= S.people.length) S.active = 0;
+    $("claimPeople").innerHTML = S.people.map((p, i) => '<button class="chip' + (i === S.active ? " active" : "") + '" data-act="' + i + '" type="button">' + esc(p) + "</button>").join("");
+    if (!S.people.length || !S.items.length) {
+      $("claimItems").innerHTML = '<div class="muted">Add items and people first.</div>';
+      $("runningTotals").innerHTML = ""; return;
+    }
+    $("claimItems").innerHTML = S.items.map((it, i) => {
+      const cb = it.claimedBy || [];
+      const mine = cb.includes(S.active);
+      const who = cb.length ? cb.map(ix => esc(S.people[ix])).join(", ") : '<span class="bad">nobody yet</span>';
+      return '<button class="claim' + (mine ? " mine" : "") + '" data-claim="' + i + '" type="button">' +
+        '<span><b>' + esc(it.name || "Item") + "</b>" + (cb.length > 1 ? '<span class="tag">shared ' + cb.length + "</span>" : "") +
+        '<br><span class="who">' + who + "</span></span><span>" + (it.cents == null ? "?" : money(it.cents)) + "</span></button>";
+    }).join("");
+    // running food totals (equal split of shared items, same maths as the result)
+    const tot = S.people.map(() => 0);
+    S.items.forEach(it => {
+      const cb = it.claimedBy || [];
+      if (!cb.length || it.cents == null) return;
+      M.allocate(it.cents, cb.map(() => 1)).forEach((c, k) => { tot[cb[k]] += c; });
+    });
+    $("runningTotals").innerHTML = S.people.map((p, i) => "<span>" + esc(p) + ": " + money(tot[i]) + "</span>").join("") + '<span class="muted">food only</span>';
+  }
+  function renderTip() {
+    const t = S.tip;
+    document.querySelectorAll("[data-tip]").forEach(b => {
+      const v = b.dataset.tip;
+      const on = (t.mode === "percent" && String(t.percent) === v && !t.custom) || (v === "custom" && t.mode === "percent" && t.custom) ||
+        (v === "bill" && t.mode === "amount") || (v === "none" && t.mode === "none");
+      b.classList.toggle("on", on);
+    });
+    $("tipCustomRow").classList.toggle("hidden", !(t.mode === "percent" && t.custom));
+    $("tipBillRow").classList.toggle("hidden", t.mode !== "amount");
+  }
+  function renderAll() {
+    $("restaurant").value = S.restaurant;
+    if (![...$("currency").options].some(o => o.value === S.currency)) $("currency").add(new Option(S.currency, S.currency));
+    $("currency").value = S.currency;
+    $("tax").value = S.taxCents ? (S.taxCents / 100).toFixed(2) : "";
+    $("printedTotal").value = S.printedTotalCents != null ? (S.printedTotalCents / 100).toFixed(2) : "";
+    if (S.tip.mode === "amount") $("tipBill").value = (S.tip.cents / 100).toFixed(2);
+    if (S.tip.mode === "percent" && S.tip.custom) $("tipCustom").value = S.tip.percent;
+    renderItems(); renderPeople(); renderClaims(); renderTip();
+  }
+
+  // ---------- results ----------
+  function billForMath() {
+    return { people: S.people, items: S.items.map(it => ({ name: it.name, cents: it.cents, claimedBy: it.claimedBy || [] })), taxCents: S.taxCents || 0, tip: S.tip.mode === "percent" ? { mode: "percent", percent: S.tip.percent } : S.tip };
+  }
+  function resultHTML(r, opts) {
+    const cur = opts.currency;
+    const fm = c => M.formatMoney(c, cur);
+    let h = "";
+    r.people.forEach((p, i) => {
+      const paid = !!(opts.paid && opts.paid[i]);
+      h += '<div class="person' + (paid ? " isPaid" : "") + '"><div class="top"><span class="name">' + esc(p.name) + '</span><span class="amt">' + fm(p.totalCents) + "</span></div>" +
+        '<div class="lines">' + p.items.map(x => esc(x.name) + " " + fm(x.shareCents) + (x.sharedWith > 1 ? " (1/" + x.sharedWith + " of " + fm(x.cents) + ")" : "")).join(" · ") + "</div>" +
+        '<div class="lines">Food ' + fm(p.foodCents) + " + tax " + fm(p.taxCents) + " + tip " + fm(p.tipCents) + " = <b>" + fm(p.totalCents) + "</b></div>" +
+        (opts.editable ? '<label class="paid"><input type="checkbox" data-paid="' + i + '"' + (paid ? " checked" : "") + "> Paid</label>" : "") + "</div>";
+    });
+    h += '<div class="sum"><span>Bill total</span><span>' + fm(r.totalCents) + "</span></div>";
+    h += '<div class="muted" style="margin-top:4px">Food ' + fm(r.foodCents) + " · tax " + fm(r.taxCents) + " · tip " + fm(r.tipCents) +
+      (r.tipMode === "percent" ? " (" + r.tipPercent + "% of food)" : r.tipMode === "amount" ? " (from the bill)" : "") + "</div>";
+    return h;
+  }
+  function showResults() {
+    const box = $("results");
+    const r = M.computeSplit(billForMath());
+    box.classList.remove("hidden");
+    if (!r.ok) {
+      box.innerHTML = '<h2>Not yet</h2><div class="errors">' + r.errors.map(esc).join("<br>") + "</div>";
+      box.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (S.paid.length !== S.people.length) S.paid = S.people.map((_, i) => !!S.paid[i]);
+    let check = "";
+    if (S.printedTotalCents != null) {
+      const withTip = M.checkAgainstPrinted(r, S.printedTotalCents, true);
+      const noTip = M.checkAgainstPrinted(r, S.printedTotalCents, false);
+      if ((withTip && withTip.matches) || (noTip && noTip.matches)) check = '<div class="ok" style="margin-top:6px">Matches the total printed on the bill.</div>';
+      else check = '<div class="bad" style="margin-top:6px">Food + tax is ' + money(r.foodCents + r.taxCents) + ", but the bill says " + money(S.printedTotalCents) + ". Check the items.</div>";
+    }
+    box.innerHTML = "<h2>Who owes what</h2>" + resultHTML(r, { currency: S.currency, paid: S.paid, editable: true }) + check +
+      '<div class="row wrap" style="margin-top:12px">' +
+      '<button class="primary big" id="btnShareLink" type="button">Share link</button>' +
+      '<button class="copper big" id="btnShareCard" type="button">Share picture</button></div>' +
+      '<button id="btnNew" type="button" style="width:100%;margin-top:8px">New bill</button>' +
+      '<div id="shareOut" class="status"></div>';
+    saveHistory(r);
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // ---------- share ----------
+  function shareUrl() {
+    const code = R.encodeBill({ restaurant: S.restaurant, currency: S.currency, date: S.date, people: S.people, items: S.items.map(it => ({ name: it.name, cents: it.cents, claimedBy: it.claimedBy })), taxCents: S.taxCents || 0, tip: S.tip.mode === "percent" ? { mode: "percent", percent: S.tip.percent } : S.tip });
+    return location.href.split("#")[0] + "#b=" + code;
+  }
+  async function doShareLink() {
+    const url = shareUrl();
+    const title = "Our bill" + (S.restaurant ? " at " + S.restaurant : "");
+    if (navigator.share) {
+      try { await navigator.share({ title, text: title + " — tap to see what you owe.", url }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    try { await navigator.clipboard.writeText(url); $("shareOut").textContent = "Link copied. Paste it into your group chat."; }
+    catch (e) { $("shareOut").innerHTML = 'Copy this link:<br><input class="linkbox" readonly value="' + esc(url) + '" onclick="this.select()">'; }
+    if (location.protocol === "file:") $("shareOut").insertAdjacentHTML("beforeend", '<div class="bad">This page is opened from a file, so the link only works on this phone. Once the app is online, links work for everyone.</div>');
+  }
+  function drawCard(r) {
+    const W = 1080, pad = 64;
+    const fm = c => M.formatMoney(c, S.currency);
+    const lineH = 44;
+    const rows = r.people.length;
+    const H = 360 + rows * 130 + 180;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d");
+    g.fillStyle = "#fbf3e6"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#b54c3d"; g.fillRect(0, 0, W, 200);
+    g.fillStyle = "#fff"; g.font = "800 64px system-ui, sans-serif"; g.fillText("Who owes what", pad, 110);
+    g.font = "400 36px system-ui, sans-serif";
+    g.fillText(((S.restaurant || "Our bill") + " · " + S.date).slice(0, 48), pad, 165);
+    let y = 290;
+    r.people.forEach((p, i) => {
+      g.fillStyle = "#fffaf2"; g.strokeStyle = "#e8d8c3"; g.lineWidth = 3;
+      roundRect(g, pad, y - 70, W - pad * 2, 110, 22); g.fill(); g.stroke();
+      g.fillStyle = "#2a1d17"; g.font = "700 46px system-ui, sans-serif"; g.fillText(p.name.slice(0, 18), pad + 30, y);
+      g.fillStyle = S.paid[i] ? "#5f7d32" : "#b54c3d"; g.font = "800 50px system-ui, sans-serif";
+      const t = fm(p.totalCents) + (S.paid[i] ? " ✓" : ""); g.fillText(t, W - pad - 30 - g.measureText(t).width, y);
+      g.fillStyle = "#7a6558"; g.font = "400 26px system-ui, sans-serif";
+      g.fillText(("food " + fm(p.foodCents) + " + tax " + fm(p.taxCents) + " + tip " + fm(p.tipCents)).slice(0, 60), pad + 30, y + 30);
+      y += 130;
+    });
+    g.fillStyle = "#2a1d17"; g.fillRect(pad, y - 40, W - pad * 2, 4);
+    g.font = "800 46px system-ui, sans-serif"; g.fillText("Total", pad, y + 20);
+    const tt = fm(r.totalCents); g.fillText(tt, W - pad - g.measureText(tt).width, y + 20);
+    g.fillStyle = "#c47c3b"; g.font = "600 28px system-ui, sans-serif"; g.fillText("Split fairly with SnapSplit", pad, H - 50);
+    return cv;
+    function roundRect(c, x, yy, w, h, rr) { c.beginPath(); c.moveTo(x + rr, yy); c.arcTo(x + w, yy, x + w, yy + h, rr); c.arcTo(x + w, yy + h, x, yy + h, rr); c.arcTo(x, yy + h, x, yy, rr); c.arcTo(x, yy, x + w, yy, rr); c.closePath(); }
+  }
+  async function doShareCard() {
+    const r = M.computeSplit(billForMath()); if (!r.ok) return;
+    const cv = drawCard(r);
+    const blob = await new Promise(res => cv.toBlob(res, "image/png"));
+    const file = new File([blob], "snapsplit-bill.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: "Who owes what" }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "snapsplit-bill.png";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    $("shareOut").textContent = "Picture saved to your downloads.";
+  }
+
+  // ---------- history (this phone only) ----------
+  function getHistory() { try { return JSON.parse(load(LS.hist, "[]")) || []; } catch (e) { return []; } }
+  function saveHistory(r) {
+    const h = getHistory().filter(x => x.id !== S.id);
+    const copy = JSON.parse(JSON.stringify(S)); copy.totalCents = r.totalCents;
+    h.unshift(copy); store(LS.hist, h.slice(0, 30));
+  }
+  function openHistory() {
+    const h = getHistory();
+    sheet('<h2>Past bills <span class="muted">(this phone only)</span></h2>' +
+      (h.length ? h.map((b, i) => '<button class="hist" data-hist="' + i + '" type="button"><span>' + esc(b.restaurant || "Bill") + '<br><span class="muted">' + esc(b.date) + " · " + b.people.length + " people</span></span><b>" + M.formatMoney(b.totalCents || 0, b.currency) + "</b></button>").join("") +
+        '<button id="btnClearHist" type="button" style="width:100%;margin-top:6px">Delete all history</button>' : '<div class="muted">No bills yet.</div>') +
+      '<button class="primary" data-close type="button" style="width:100%;margin-top:10px">Close</button>');
+  }
+  function openSettings() {
+    sheet("<h2>Settings</h2>" +
+      '<label for="readerUrl">Reader address</label><input id="readerUrl" style="width:100%;margin:6px 0" placeholder="https://snap-read.yourname.workers.dev" value="' + esc(load(LS.reader, "")) + '">' +
+      '<div class="muted">The web address of your SnapSplit reader (a small Cloudflare Worker). Leave it empty to type items by hand.</div>' +
+      '<button class="primary" id="btnSaveSettings" type="button" style="width:100%;margin-top:10px">Save</button>' +
+      '<button data-close type="button" style="width:100%;margin-top:6px">Cancel</button>');
+  }
+  function openPrivacy() {
+    sheet("<h2>Privacy</h2><p>No account, no log-in, no names or emails collected.</p>" +
+      "<p>First names, items and history stay on this phone (in the browser's storage).</p>" +
+      "<p>When you use the reader, only the bill photo is sent to it. The reader passes it to Google's Gemini AI (artificial intelligence) to read the lines, sends the list back, and keeps nothing. On Gemini's free tier, Google may use what it receives to improve its products, so don't photograph anything but the bill.</p>" +
+      "<p>A shared link holds the bill inside the link itself. Anyone with the link can see the names and amounts. Nothing is stored on a server.</p>" +
+      '<button class="primary" data-close type="button" style="width:100%">Close</button>');
+  }
+  function sheet(html) { $("sheetBody").innerHTML = html; $("sheet").classList.remove("hidden"); }
+  function closeSheet() { $("sheet").classList.add("hidden"); }
+
+  // ---------- reader ----------
+  function setStatus(msg, err) { const s = $("readerStatus"); s.textContent = msg; s.className = "status " + (err ? "err" : "muted"); }
+  async function shrink(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("That file is not a photo this browser can open.")); i.src = url; });
+      const max = 1600, sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const cv = document.createElement("canvas"); cv.width = Math.round(img.naturalWidth * sc); cv.height = Math.round(img.naturalHeight * sc);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      let q = 0.85, blob;
+      do { blob = await new Promise(r => cv.toBlob(r, "image/jpeg", q)); q -= 0.15; } while (blob && blob.size > 1.9 * 1024 * 1024 && q > 0.3);
+      return blob;
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function readPhoto(file) {
+    const reader = load(LS.reader, "").trim();
+    if (!reader) { setStatus("Reader not set up yet — add items by hand below. (Settings → Reader address)", true); return; }
+    setStatus("Reading the bill…");
+    try {
+      const blob = await shrink(file);
+      const res = await fetch(reader, { method: "POST", headers: { "Content-Type": "image/jpeg", "X-Device-Id": deviceId() }, body: blob });
+      const data = await res.json().catch(() => ({ error: "The reader sent back something unreadable." }));
+      if (!res.ok || data.error) { setStatus((data && data.error) || ("The reader had a problem (" + res.status + ")."), true); return; }
+      const v = R.validateReaderReply(data);
+      if (!v.ok) { setStatus(v.error + " Try a clearer photo or add items by hand.", true); return; }
+      const b = v.bill;
+      S.items = b.items.map(it => ({ name: it.name, cents: it.cents, confidence: it.confidence, needsCheck: it.needsCheck, claimedBy: [] }));
+      if (b.restaurant) S.restaurant = b.restaurant;
+      if (b.currency) S.currency = b.currency;
+      S.taxCents = b.taxCents || 0;
+      S.printedTotalCents = b.totalCents;
+      if (b.tipCents) S.tip = { mode: "amount", cents: b.tipCents };
+      S.readWarnings = v.warnings;
+      setStatus("Read " + b.items.length + " items. Check them against the paper bill.");
+      renderAll();
+    } catch (e) {
+      setStatus(navigator.onLine === false ? "The reader needs internet. Your photo is still here — try again when online, or add items by hand." : (e.message || "Could not read the bill.") + " Add items by hand or try again.", true);
+    }
+  }
+
+  // ---------- events ----------
+  $("btnSnap").onclick = () => $("fileSnap").click();
+  $("btnPick").onclick = () => $("filePick").click();
+  let lastFile = null;
+  [$("fileSnap"), $("filePick")].forEach(inp => inp.onchange = () => { const f = inp.files && inp.files[0]; inp.value = ""; if (f) { lastFile = f; readPhoto(f); } });
+  $("readerStatus").onclick = () => { if (lastFile && $("readerStatus").classList.contains("err")) readPhoto(lastFile); };
+  $("restaurant").oninput = e => { S.restaurant = e.target.value; };
+  $("currency").onchange = e => { S.currency = e.target.value; renderItems(); renderClaims(); };
+  $("tax").onchange = e => { const c = M.parseMoney(e.target.value); S.taxCents = c != null && c >= 0 ? c : 0; e.target.value = S.taxCents ? (S.taxCents / 100).toFixed(2) : ""; };
+  $("printedTotal").onchange = e => { const c = M.parseMoney(e.target.value); S.printedTotalCents = c != null && c >= 0 ? c : null; };
+  $("btnAddItem").onclick = () => { S.items.push({ name: "", cents: null, claimedBy: [] }); renderItems(); renderClaims(); const ins = $("items").querySelectorAll('input[data-f="name"]'); if (ins.length) ins[ins.length - 1].focus(); };
+  $("items").addEventListener("change", e => {
+    const i = +e.target.dataset.i, f = e.target.dataset.f; if (!(i >= 0) || !S.items[i]) return;
+    if (f === "name") S.items[i].name = e.target.value.trim();
+    if (f === "price") { const c = M.parseMoney(e.target.value); S.items[i].cents = c != null && c >= 0 ? c : null; }
+    S.items[i].needsCheck = S.items[i].cents == null || !S.items[i].name;
+    renderItems(); renderClaims();
+  });
+  $("items").addEventListener("click", e => { const d = e.target.closest("[data-del]"); if (d) { S.items.splice(+d.dataset.del, 1); renderItems(); renderClaims(); } });
+  function addPerson() {
+    const n = $("personName").value.trim().slice(0, 20);
+    if (!n || S.people.length >= 8) return;
+    S.people.push(n); $("personName").value = ""; S.active = S.people.length - 1; renderPeople(); renderClaims(); $("personName").focus();
+  }
+  $("btnAddPerson").onclick = addPerson;
+  $("personName").onkeydown = e => { if (e.key === "Enter") addPerson(); };
+  $("people").addEventListener("click", e => {
+    const b = e.target.closest("[data-rmp]"); if (!b) return;
+    const ix = +b.dataset.rmp;
+    S.people.splice(ix, 1); S.paid.splice(ix, 1);
+    S.items.forEach(it => { it.claimedBy = (it.claimedBy || []).filter(x => x !== ix).map(x => (x > ix ? x - 1 : x)); });
+    renderPeople(); renderClaims();
+  });
+  $("claimPeople").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) { S.active = +b.dataset.act; renderClaims(); } });
+  $("claimItems").addEventListener("click", e => {
+    const b = e.target.closest("[data-claim]"); if (!b) return;
+    const it = S.items[+b.dataset.claim]; it.claimedBy = it.claimedBy || [];
+    const k = it.claimedBy.indexOf(S.active);
+    if (k >= 0) it.claimedBy.splice(k, 1); else { it.claimedBy.push(S.active); it.claimedBy.sort((a, c) => a - c); }
+    renderClaims();
+  });
+  $("tips").parentElement.addEventListener("click", e => {
+    const b = e.target.closest("[data-tip]"); if (!b) return;
+    const v = b.dataset.tip;
+    if (v === "custom") S.tip = { mode: "percent", percent: parseFloat($("tipCustom").value) || 0, custom: true };
+    else if (v === "bill") { const c = M.parseMoney($("tipBill").value); S.tip = { mode: "amount", cents: c != null && c >= 0 ? c : 0 }; }
+    else if (v === "none") S.tip = { mode: "none" };
+    else S.tip = { mode: "percent", percent: +v };
+    renderTip();
+  });
+  $("tipCustom").onchange = e => { const p = parseFloat(String(e.target.value).replace(",", ".")); S.tip = { mode: "percent", percent: isFinite(p) && p >= 0 && p <= 100 ? p : 0, custom: true }; };
+  $("tipBill").onchange = e => { const c = M.parseMoney(e.target.value); S.tip = { mode: "amount", cents: c != null && c >= 0 ? c : 0 }; };
+  $("btnResults").onclick = () => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); setTimeout(showResults, 0); };
+  $("results").addEventListener("click", e => {
+    if (e.target.id === "btnShareLink") doShareLink();
+    if (e.target.id === "btnShareCard") doShareCard();
+    if (e.target.id === "btnNew") { if (confirm("Start a new bill? This one is saved in History.")) { S = blank(); $("results").classList.add("hidden"); setStatus("An AI (artificial intelligence) reader turns the photo into a list. You can also type the items yourself."); renderAll(); window.scrollTo(0, 0); } }
+  });
+  $("results").addEventListener("change", e => {
+    const p = e.target.dataset.paid; if (p == null) return;
+    S.paid[+p] = e.target.checked; e.target.closest(".person").classList.toggle("isPaid", e.target.checked);
+    const r = M.computeSplit(billForMath()); if (r.ok) saveHistory(r);
+  });
+  $("btnHistory").onclick = openHistory;
+  $("btnSettings").onclick = openSettings;
+  $("lnkPrivacy").onclick = e => { e.preventDefault(); openPrivacy(); };
+  $("sheet").addEventListener("click", e => {
+    if (e.target === $("sheet") || e.target.closest("[data-close]")) return closeSheet();
+    if (e.target.id === "btnSaveSettings") { store(LS.reader, $("readerUrl").value.trim()); closeSheet(); setStatus($("readerUrl") && load(LS.reader, "") ? "Reader saved. Snap the bill." : "Reader off — add items by hand."); }
+    if (e.target.id === "btnClearHist") { if (confirm("Delete all saved bills on this phone?")) { store(LS.hist, []); openHistory(); } }
+    const h = e.target.closest("[data-hist]");
+    if (h) { const b = getHistory()[+h.dataset.hist]; if (b) { S = b; S.readWarnings = []; renderAll(); closeSheet(); showResults(); } }
+  });
+
+  // ---------- shared link view ----------
+  function showShared(code) {
+    let b;
+    try { b = R.decodeBill(code); } catch (e) { $("shared").classList.remove("hidden"); $("shared").innerHTML = '<div class="errors">This link is broken or not a SnapSplit bill.</div>'; return; }
+    const r = M.computeSplit(b);
+    $("editor").classList.add("hidden");
+    $("shared").classList.remove("hidden");
+    $("shared").innerHTML = "<h2>" + esc(b.restaurant || "Our bill") + ' <span class="muted">' + esc(b.date) + "</span></h2>" +
+      (r.ok ? resultHTML(r, { currency: b.currency, editable: false }) : '<div class="errors">' + r.errors.map(esc).join("<br>") + "</div>") +
+      '<div class="muted" style="margin-top:10px">Shared from SnapSplit. This page only shows the bill — nothing is stored anywhere.</div>' +
+      '<button class="primary" id="btnOwn" type="button" style="width:100%;margin-top:10px">Split your own bill</button>';
+    $("btnOwn").onclick = () => { history.replaceState(null, "", location.pathname + location.search); $("shared").classList.add("hidden"); $("editor").classList.remove("hidden"); renderAll(); };
+  }
+
+  const m = location.hash.match(/^#b=([A-Za-z0-9_-]+)$/);
+  if (m) showShared(m[1]); else renderAll();
+  window.addEventListener("hashchange", () => { const mm = location.hash.match(/^#b=([A-Za-z0-9_-]+)$/); if (mm) showShared(mm[1]); });
+  window.__snapsplit = { state: () => S, showResults, shareUrl, drawCard };
+})();
+</script>
+</body>
+</html>
